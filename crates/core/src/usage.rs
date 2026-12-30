@@ -59,10 +59,13 @@ pub fn turn(was: f32, is: f32) -> Option<Turn> {
 }
 
 impl Window {
+    /// The displayed quota has been inferred from its recorded reset time, not a new reading.
+    pub fn reset_is_estimated(&self, now: i64) -> bool {
+        self.resets_at > 0 && now >= self.resets_at
+    }
     /// The window as of `now`: after its reset nothing is used.
     pub fn current(&self, now: i64) -> Window {
-        let over = self.resets_at > 0 && now >= self.resets_at;
-        Window { used: if over { 0.0 } else { self.used }, ..self.clone() }
+        Window { used: if self.reset_is_estimated(now) { 0.0 } else { self.used }, ..self.clone() }
     }
     /// How much of its time has gone by, 0–1.
     pub fn gone(&self, now: i64) -> Option<f32> {
@@ -634,6 +637,18 @@ mod tests {
         assert_eq!(seats(&cfg, &all), [Showing::Bar, Showing::Panel, Showing::Bar, Showing::Bar, Showing::Panel]);
         cfg.accounts = [("a".to_string(), Showing::Hidden), ("a2".to_string(), Showing::Bar)].into();
         assert_eq!(seats(&cfg, &all)[..2], [Showing::Hidden, Showing::Bar]);
+    }
+    #[test]
+    fn reset_estimate_is_distinct_from_a_new_reading() {
+        let w = win(80.0, 100, 18000);
+        assert!(!w.reset_is_estimated(99));
+        assert!(w.reset_is_estimated(100));
+        assert!(w.current(100).reset_is_estimated(101));
+        assert_eq!(w.current(100).used, 0.0);
+        let new = win(15.0, 18100, 18000);
+        assert!(!new.reset_is_estimated(101));
+        assert_eq!(new.current(101).used, 15.0);
+        assert!(!win(80.0, 0, 18000).reset_is_estimated(101));
     }
     #[test]
     fn predicts() {

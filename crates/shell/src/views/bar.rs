@@ -219,7 +219,7 @@ fn detail(st: &State, i: Island, monitor: isize) -> String {
             let all: Vec<_> = on_bar(st)
                 .flat_map(|(p, all)| {
                     let b = p.balance.as_ref().filter(|_| all.is_empty()).map(|b| pair(&p.name, tr("{} left").replace("{}", &b.text())));
-                    all.into_iter().map(|w| pair(format!("{} {}", p.name, super::widgets::window_name(&w)), limit(&st.cfg.ai, w.used))).chain(b)
+                    all.into_iter().map(|w| pair(format!("{} {}", p.name, super::widgets::window_name(&w)), estimated(&w, utc(st), limit(&st.cfg.ai, w.used)))).chain(b)
                 })
                 .collect();
             all.join(comma())
@@ -283,6 +283,17 @@ pub fn part(used: u64, total: u64) -> f32 {
 }
 pub fn percent(v: f32) -> String {
     smooth_core::i18n::percent((v.clamp(0.0, 1.0) * 100.0).round() as u32)
+}
+/// The approximation sign distinguishes an inferred reset from a reported number.
+fn estimated(w: &Window, now: i64, number: String) -> String {
+    if w.reset_is_estimated(now) {
+        format!("≈{number}")
+    } else {
+        number
+    }
+}
+pub fn limit_percent(ai: &Ai, w: &Window, now: i64) -> String {
+    estimated(w, now, percent(ai.shown(w.used / 100.0)))
 }
 pub fn load_color(c: &Palette, v: f32) -> Color {
     if v > 0.92 {
@@ -881,7 +892,7 @@ fn island(f: &mut Flow, st: &State, ctx: Ctx, i: Island) {
                 for (i, w) in windows.iter().enumerate() {
                     f.step(if i > 0 { 6.0 } else { 0.0 });
                     // A limit changes every few minutes, not all the time like a load, so no room is kept for more digits.
-                    f.sized(&percent(cfg.shown(w.used / 100.0)), "", 13.0, 600, if i > 0 { c.dim } else { c.text });
+                    f.sized(&limit_percent(cfg, w, utc(st)), "", 13.0, 600, if i > 0 { c.dim } else { c.text });
                 }
                 if let Some(b) = p.balance.as_ref().filter(|_| !ringed) {
                     f.text(&b.text(), 13.0, 600, if b.amount > 0.0 { c.text } else { c.bad });

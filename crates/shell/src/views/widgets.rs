@@ -500,7 +500,9 @@ fn group(ui: &mut Ui, r: Rect, group: &[&Plan]) {
                 let mut t = rect(r.x, r.y, r.w, 20.0);
                 // There is no room to say when it will be over, only that it will be too early.
                 let col = if v > 0.8 { load_color(&c, v) } else { w.runs_out(now).map_or(c.text, |_| c.warn) };
-                ui.right(&percent(st.cfg.ai.shown(v)), t.cut_right(40.0), 12.5, 600, col);
+                let shown = limit_percent(&st.cfg.ai, &w, now);
+                let width = (ui.p.measure(&shown, 12.5, 600) + 4.0).max(40.0);
+                ui.right(&shown, t.cut_right(width), 12.5, 600, col);
                 let name = window_name(&w);
                 let long = ui.p.measure(&name, 12.5, 400) + 6.0;
                 ui.text(&name, t.cut_left(long), 12.5, 400, c.dim);
@@ -546,7 +548,9 @@ fn plan(ui: &mut Ui, r: Rect, p: &Plan) {
         let v = w.used / 100.0;
         let shown = st.cfg.ai.shown(v);
         let mut t = l.cut_top(20.0);
-        ui.right(&percent(shown), t.cut_right(42.0), 13.0, 600, if v > 0.8 { load_color(&c, v) } else { c.text });
+        let number = limit_percent(&st.cfg.ai, &w, now);
+        let width = (ui.p.measure(&number, 13.0, 600) + 4.0).max(42.0);
+        ui.right(&number, t.cut_right(width), 13.0, 600, if v > 0.8 { load_color(&c, v) } else { c.text });
         let left = w.resets_at - now;
         let when = match left {
             _ if w.resets_at == 0 => String::new(),
