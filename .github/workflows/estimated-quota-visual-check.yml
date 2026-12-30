@@ -1,0 +1,38 @@
+name: estimated quota visual check
+on:
+  push:
+    branches: [estimated-quota-resets-visual-check]
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: rustup update stable --no-self-update && rustup default stable
+      - run: cargo build --locked -p smooth-shell --profile fast
+      - name: Render synthetic quota panels
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Path visual -Force | Out-Null
+          $exe = 'target\fast\smooth.exe'
+          & $exe --render widget-ai visual\dark.png many
+          if ($LASTEXITCODE -ne 0) { throw 'dark render failed' }
+          & $exe --render widget-ai visual\light.png light many
+          if ($LASTEXITCODE -ne 0) { throw 'light render failed' }
+          & $exe --render widget-ai visual\grouped-de.png de many set=ai.grouped=true
+          if ($LASTEXITCODE -ne 0) { throw 'grouped de render failed' }
+          & $exe --render bar visual\bar.png many set=ai.detail=names
+          if ($LASTEXITCODE -ne 0) { throw 'bar render failed' }
+          foreach ($file in @('dark.png','light.png','grouped-de.png','bar.png')) {
+            if ((Get-Item (Join-Path visual $file)).Length -lt 1000) { throw "Invalid render: $file" }
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: estimated-quota-visual-check
+          path: visual/*.png
+          if-no-files-found: error
