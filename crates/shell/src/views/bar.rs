@@ -286,7 +286,11 @@ pub fn percent(v: f32) -> String {
 }
 /// The approximation sign distinguishes an inferred reset from a reported number.
 fn estimated(w: &Window, now: i64, number: String) -> String {
-    if w.reset_is_estimated(now) { format!("≈{number}") } else { number }
+    if w.reset_is_estimated(now) {
+        format!("≈{number}")
+    } else {
+        number
+    }
 }
 pub fn limit_percent(ai: &Ai, w: &Window, now: i64) -> String {
     estimated(w, now, percent(ai.shown(w.used / 100.0)))
