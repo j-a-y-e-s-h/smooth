@@ -52,7 +52,7 @@ jobs:
           $cases = @{
             dark = '--render widget-ai visual\dark.png many'
             light = '--render widget-ai visual\light.png light many'
-            grouped-de = '--render widget-ai visual\grouped-de.png de many set=ai.grouped=true'
+            'grouped-de' = '--render widget-ai visual\grouped-de.png de many set=ai.grouped=true'
             bar = "--render bar visual\bar.png many set=ai.detail='names'"
           }
           foreach ($label in $cases.Keys) {
